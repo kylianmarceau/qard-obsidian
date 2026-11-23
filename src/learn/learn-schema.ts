@@ -67,9 +67,7 @@ export const probeMapSchema = obj({
 export const stepSchema = obj(
   {
     title: str(),
-    explain: str(
-      'Markdown. Establish the idea from what the student already accepts, showing how it could have been discovered.',
-    ),
+    explain: str('Markdown. The problem, the idea in plain words, one traced case, then the rule.'),
     connect: str('One or two sentences linking it to the previous step and the goal.'),
     checkFirst: { type: 'boolean' },
     check: questionSchema,
