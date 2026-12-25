@@ -61,11 +61,13 @@ export function TestsBrowser({
   nav,
   learn,
   plans,
+  preparation,
 }: {
   services: QardServices;
   nav: TestNav;
   learn?: () => void;
   plans?: () => void;
+  preparation?: () => void;
 }) {
   const snapshot = useSyncExternalStore(services.tests.subscribe, services.tests.getSnapshot);
   const [tests, setTests] = useState<TestSummary[]>(),
@@ -102,6 +104,7 @@ export function TestsBrowser({
         tests={nav.tests}
         learn={learn}
         plans={plans}
+        preparation={preparation}
         title="Practice tests"
         description="Put what you know into practice, then revisit the points you missed."
       >

@@ -56,6 +56,7 @@ it('removes AI commands while AI features are off', () => {
   expect(find('open-learn').checkCallback!(true)).toBe(true);
   expect(find('open-library').callback).toBeTypeOf('function');
   expect(find('open-plans').callback).toBeTypeOf('function');
+  expect(find('open-preparation').callback).toBeTypeOf('function');
 });
 
 it('routes study commands to the card session in the active Qard tab', () => {

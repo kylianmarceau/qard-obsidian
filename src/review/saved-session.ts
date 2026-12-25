@@ -3,6 +3,11 @@ import type { SessionResult, SessionStyle } from './session';
 import { isBuried, type ReviewState } from './scheduler';
 import { pendingLearning, type LearningReview } from './learning-queue';
 
+/** The preparation group a session practises, so its completion can offer the next round. */
+export interface PreparationRef {
+  id: string;
+  group: string;
+}
 export interface SavedSession {
   remainingIds?: string[];
   extraNew?: true;
@@ -16,6 +21,7 @@ export interface SavedSession {
   createdAt: number;
   updatedAt: number;
   examId?: string;
+  preparation?: PreparationRef;
   skippedIds?: string[];
   deferredIds?: string[];
   /** Enabled for normal FSRS study; older sessions gain repeats when resumed. */
@@ -30,6 +36,11 @@ export interface SessionStep {
 }
 export const stableId = (id: unknown): id is string =>
   typeof id === 'string' && /^[A-Za-z0-9_-]+$/.test(id);
+/** The unfinished round of a preparation group, if there is one. */
+export const savedRound = (sessions: SavedSession[], preparation: string, group: string) =>
+  sessions.find(
+    (session) => session.preparation?.id === preparation && session.preparation.group === group,
+  );
 export const hasRemainingSession = (session: SavedSession): boolean =>
   session.position < session.cardIds.length || !!session.learning?.length;
 
@@ -149,6 +160,9 @@ export function readSessions(raw: unknown): SavedSession[] {
       ...(s.extraNew === true ? { extraNew: true as const } : {}),
       ...(['all', 'due', 'new', 'difficult'].includes(s.mode ?? '') ? { mode: s.mode } : {}),
       ...(stableId(s.examId) ? { examId: s.examId } : {}),
+      ...(stableId(s.preparation?.id) && stableId(s.preparation?.group)
+        ? { preparation: { id: s.preparation.id, group: s.preparation.group } }
+        : {}),
       ...(Array.isArray(s.deferredIds)
         ? {
             deferredIds: [

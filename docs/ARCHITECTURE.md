@@ -14,6 +14,7 @@ Qard is an Obsidian plugin with a React component tree rendered through Preact c
 | `src/review/` | Review metadata, scheduling, study selection, resumable sessions, keyboard rules, and statistics. |
 | `src/tests/` | Practice-test contracts, schemas, prompts, annotation matching, job orchestration, and the vault storage adapter. |
 | `src/learn/` | Course mastery, graph layout, learning evidence, lesson transcripts, note edits, schemas, job orchestration, and the vault storage adapter. |
+| `src/preparation/` | Preparation groups, rating points, group levels, the next round to study, and the projection from recent pace. |
 | `src/exams/` | Exam-plan selection, coverage, study-day calculations, and calendar dates. |
 | `src/agents/` | Provider selection, response validation, usage accounting, cancellation guards, and optional vault tools. |
 | `src/audio/` | In-memory recording and voice-answer interaction. |
@@ -35,10 +36,10 @@ The view supplies services to the component tree. Screen state belongs to `QardA
 ## Persistence
 
 - Markdown callouts are canonical flashcard content. Stable IDs link them to review history; indexing alone does not add IDs or edit notes.
-- `data.json` stores settings, review states and events, card/mastery links, saved sessions, exam plans, timing estimates, and usage totals. `ReviewStore` serializes saves and publishes successful snapshots.
+- `data.json` stores settings, review states and events, card/mastery links, saved sessions, exam plans, preparations, timing estimates, and usage totals. `ReviewStore` serializes saves and publishes successful snapshots.
 - Practice-test folders hold requests, plans, tests, and attempts. `TestService` coordinates their jobs and writes through `TestStorage`.
 - Course mastery lives in Markdown. Learning JSON records retain lesson/check state and resumable course jobs; completed lessons also produce Markdown transcripts. `LearnService` writes through `LearnStorage`.
-- `review/merge-progress.ts` merges a `data.json` that sync replaced. A copy can be older than the last local save, so absence never means deletion: ratings merge as a set keyed by card, time and rating; undo, finished sessions and deleted exams leave capped tombstones; card markers carry `flagsAt` and settings carry `settingsAt` for last-writer-wins; study time and usage are per-device grow-only totals keyed by a browser-local device ID. `ReviewStore` merges before every save when the file's size or modification time changed, and on `onExternalSettingsChange`, writing back only when the merged copy differs.
+- `review/merge-progress.ts` merges a `data.json` that sync replaced. A copy can be older than the last local save, so absence never means deletion: ratings merge as a set keyed by card, time and rating; undo, finished sessions, deleted exams and deleted preparations leave capped tombstones; preparations carry `updatedAt`, so the latest edit wins and a preparation restored after its deletion stays; card markers carry `flagsAt` and settings carry `settingsAt` for last-writer-wins; study time and usage are per-device grow-only totals keyed by a browser-local device ID. `ReviewStore` merges before every save when the file's size or modification time changed, and on `onExternalSettingsChange`, writing back only when the merged copy differs.
 - Source provenance and update journals let an interrupted card update finish without silently losing its review flag.
 
 Write queues remain specific to their owners. Review metadata, per-file lesson/check writes, test attempts, and source-update journals have different recovery requirements; they are not interchangeable generic persistence tasks.

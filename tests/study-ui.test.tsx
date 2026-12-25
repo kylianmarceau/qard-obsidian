@@ -5,6 +5,7 @@ import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { Component } from 'obsidian';
 import { StudyView } from '../src/views/StudyView';
 import { ReviewStore } from '../src/review/review-store';
+import { CardIndex } from '../src/cards/card-index';
 import { parseCards } from '../src/cards/parser';
 import type { QardServices } from '../src/views/services';
 import { ignoresStudyKey } from '../src/review/keyboard';
@@ -98,6 +99,53 @@ it('keeps typed recall private and ungraded, protects typing keys, reveals on Ct
   await key('4');
   expect(host.querySelector<HTMLTextAreaElement>('[aria-label="Your answer"]')!.value).toBe('');
   expect(JSON.stringify(services.reviews.getSnapshot())).not.toContain('My private recall');
+});
+
+it('continues a saved round like any other session once its preparation is deleted', async () => {
+  await services.reviews.saveSettings({
+    ...services.reviews.getSnapshot().settings,
+    scheduler: 'simple',
+    reviewBatchSize: 1,
+  });
+  const many = parseCards(
+    '<!-- qard-id: first -->\n> [!qard]- First\n> Answer\n\n<!-- qard-id: second -->\n> [!qard]- Second\n> Answer',
+    'a.md',
+  ).cards;
+  const index = new CardIndex();
+  index.setLoading(false);
+  services = { ...services, index } as unknown as QardServices;
+  const group = { id: 'g', name: 'All', selection: { decks: ['a'], topics: [], cards: [] } };
+  await services.reviews.savePreparation({
+    id: 'prep',
+    name: 'Interview',
+    target: 80,
+    createdAt: 1,
+    groups: [group],
+  });
+  const session = await services.reviews.startSession(many, 'normal', undefined, 'all', {
+    preparation: { id: 'prep', group: 'g' },
+  });
+  await act(async () =>
+    root.render(
+      <StudyView
+        cards={many.slice(0, 1)}
+        services={services}
+        exit={exit}
+        repeat={vi.fn()}
+        practise={vi.fn()}
+        session={session}
+        continueBatch={vi.fn()}
+      />,
+    ),
+  );
+  await key(' ');
+  await key('3');
+  expect(host.textContent).toContain('Session complete');
+  expect(host.textContent).not.toContain('Continue studying');
+  await act(async () => {
+    await services.reviews.deletePreparation('prep');
+  });
+  expect(host.textContent).toContain('Continue studying · 1 remaining');
 });
 
 it('offers batch continuation only at completion and prevents duplicate continuation clicks', async () => {

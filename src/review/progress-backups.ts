@@ -2,12 +2,13 @@ import type { StudyLog } from '../time/study-time';
 import type { PluginData } from './review-store';
 import { readSessions, stableId } from './saved-session';
 import { readExams } from '../exams/exam-plan';
+import { readPreparations, type Preparation } from '../preparation/preparation';
 import { validFsrs } from './fsrs-scheduler';
 
 export type ReviewProgress = Pick<
   PluginData,
   'version' | 'states' | 'history' | 'statistics' | 'links' | 'sessions' | 'exams'
-> & { study?: StudyLog };
+> & { study?: StudyLog; preparations?: Preparation[] };
 export interface ProgressBackup {
   version: 1;
   createdAt: number;
@@ -21,9 +22,20 @@ export interface BackupStorage {
   remove(name: string): Promise<void>;
 }
 export function progressSnapshot(data: PluginData): ReviewProgress {
-  const { version, states, history, statistics, links, sessions, exams, study } = data;
+  const { version, states, history, statistics, links, sessions, exams, preparations, study } =
+    data;
   return JSON.parse(
-    JSON.stringify({ version, states, history, statistics, links, sessions, exams, study }),
+    JSON.stringify({
+      version,
+      states,
+      history,
+      statistics,
+      links,
+      sessions,
+      exams,
+      preparations,
+      study,
+    }),
   ) as ReviewProgress;
 }
 export function validateProgress(value: unknown): ReviewProgress {
@@ -89,6 +101,9 @@ export function validateProgress(value: unknown): ReviewProgress {
     Object.entries(data.statistics.cards).some(([id, value]) => !stableId(id) || !counts(value)) ||
     readSessions(data.sessions).length !== data.sessions.length ||
     readExams(data.exams).length !== data.exams.length ||
+    (data.preparations !== undefined &&
+      (!Array.isArray(data.preparations) ||
+        readPreparations(data.preparations).length !== data.preparations.length)) ||
     Object.entries(data.links).some(
       ([id, link]) =>
         !stableId(id) ||

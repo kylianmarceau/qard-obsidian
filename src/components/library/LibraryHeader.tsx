@@ -1,19 +1,28 @@
 import type { ReactNode } from 'react';
 
 type LibraryNavigation = {
-  active: 'decks' | 'tests' | 'learn' | 'plans';
+  active: 'decks' | 'tests' | 'learn' | 'plans' | 'preparation';
   decks: () => void;
   tests?: () => void;
   learn?: () => void;
   plans?: () => void;
+  preparation?: () => void;
 };
 
-export function LibraryTabs({ active, decks, tests, learn, plans }: LibraryNavigation) {
+export function LibraryTabs({
+  active,
+  decks,
+  tests,
+  learn,
+  plans,
+  preparation,
+}: LibraryNavigation) {
   const tabs = [
     { id: 'decks', label: 'Decks', open: decks },
     ...(tests ? [{ id: 'tests', label: 'Tests', open: tests }] : []),
     ...(learn ? [{ id: 'learn', label: 'Learn', open: learn }] : []),
     ...(plans ? [{ id: 'plans', label: 'Plans', open: plans }] : []),
+    ...(preparation ? [{ id: 'preparation', label: 'Preparation', open: preparation }] : []),
   ];
   return (
     <div className="qard-tabs" role="tablist" aria-label="Study workspace">

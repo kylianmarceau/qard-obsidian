@@ -27,7 +27,7 @@ export type Screen =
   | { kind: 'new-test'; prompt?: string; serial: number }
   | { kind: 'plan' | 'take' | 'results' | 'test-cards'; folder: string }
   | { kind: 'review'; folder: string; question?: string }
-  | { kind: 'exams' | 'today' | 'learn' | 'usage' | 'source-updates' | 'time' }
+  | { kind: 'exams' | 'preparation' | 'today' | 'learn' | 'usage' | 'source-updates' | 'time' }
   /** Statistics for one deck with its subdecks, or for every card. */
   | { kind: 'statistics'; deck?: string }
   | { kind: 'map-course'; folder?: string }
@@ -66,6 +66,7 @@ export interface UiRequest {
     | 'create'
     | 'library'
     | 'exams'
+    | 'preparation'
     | 'generate-cards'
     | 'tests'
     | 'new-test'

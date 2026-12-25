@@ -320,6 +320,11 @@ export default class QardPlugin extends Plugin {
       name: 'Open exam plans',
       callback: () => this.show('exams'),
     });
+    this.addCommand({
+      id: 'open-preparation',
+      name: 'Open preparation',
+      callback: () => this.show('preparation'),
+    });
     this.aiCommand('generate-cards', 'Generate flashcards with AI', () =>
       this.show('generate-cards'),
     );
@@ -616,6 +621,7 @@ export default class QardPlugin extends Plugin {
     kind:
       | 'library'
       | 'exams'
+      | 'preparation'
       | 'generate-cards'
       | 'tests'
       | 'new-test'

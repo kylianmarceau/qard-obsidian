@@ -4,6 +4,7 @@ import { scheduler, type ReviewEvent, type ReviewState } from './scheduler';
 import type { RatingCounts, StudyStatistics } from './statistics';
 import type { SavedSession } from './saved-session';
 import type { PluginData } from './review-store';
+import type { Preparation } from '../preparation/preparation';
 import type { StudyLog } from '../time/study-time';
 import type { UsageLog } from '../agents/usage-report';
 
@@ -31,7 +32,7 @@ const MEMORY_KEYS = [
   'lastRating',
   'fsrs',
 ] as const;
-/** Undo, finished sessions and deleted exams leave tombstones; the newest ones are kept. */
+/** Undo, finished sessions and deleted plans leave tombstones; the newest ones are kept. */
 export const MAX_TOMBSTONES = 2000;
 
 const TOTAL_FIELDS = ['study', 'usage'] as const;
@@ -58,6 +59,8 @@ export const eventKey = (e: ReviewEvent) => `${e.cardId}|${e.at}|${e.rating}`;
 export const eventTombstone = (e: ReviewEvent) => `event:${eventKey(e)}`;
 export const sessionTombstone = (id: string) => `session:${id}`;
 export const examTombstone = (id: string) => `exam:${id}`;
+/** Carries the time of deletion: a preparation changed or restored later is kept. */
+export const preparationTombstone = (id: string, at: number) => `preparation:${id}:${at}`;
 
 /** A readable copy of plugin data that contains review progress worth merging. */
 export function savedProgress(raw: unknown): raw is Partial<PluginData> {
@@ -115,6 +118,7 @@ export function recordChanges(
   };
   removedIds(before.sessions, next.sessions, sessionTombstone);
   removedIds(before.exams, next.exams, examTombstone);
+  removedIds(before.preparations, next.preparations, (id) => preparationTombstone(id, now));
   const settingsChanged =
     next.settings !== before.settings && !sameValue(next.settings, before.settings);
   if (states === next.states && !removed.length && !settingsChanged && totals === next.totals) {
@@ -457,8 +461,7 @@ function mergeRecords<T>(
 function mergeItems<T extends { id: string }>(
   local: T[],
   remote: T[],
-  gone: Set<string>,
-  tombstone: (id: string) => string,
+  gone: (item: T) => boolean,
   choose: (local: T, remote: T) => T,
 ) {
   const mine = new Map(local.map((item) => [item.id, item]));
@@ -466,7 +469,7 @@ function mergeItems<T extends { id: string }>(
   const seen = new Set<string>();
   // The other copy's order comes first, so a device with nothing to add agrees with it and does not write back.
   for (const item of [...remote, ...local]) {
-    if (seen.has(item.id) || gone.has(tombstone(item.id))) {
+    if (seen.has(item.id) || gone(item)) {
       continue;
     }
     seen.add(item.id);
@@ -476,10 +479,24 @@ function mergeItems<T extends { id: string }>(
   return out;
 }
 
+const changedAt = (p: Preparation) => p.updatedAt ?? p.createdAt;
+/** When each preparation was last deleted, by ID. */
+function deletedPreparations(removed: string[]) {
+  const deleted = new Map<string, number>();
+  for (const key of removed) {
+    const [, id, at] = /^preparation:([^:]+):(\d+)$/.exec(key) ?? [];
+    if (id) {
+      deleted.set(id, Math.max(deleted.get(id) ?? 0, Number(at)));
+    }
+  }
+  return deleted;
+}
+
 /** Combines this device's progress with a copy saved elsewhere. `base` is the last copy this device saved or read. */
 export function mergeProgress(base: PluginData, local: PluginData, remote: PluginData): PluginData {
   const removed = capTombstones([...remote.removed, ...local.removed]);
   const gone = new Set(removed);
+  const deleted = deletedPreparations(removed);
   const history = mergeHistory(local.history, remote.history, gone);
   // The most recent change wins; a tie is settled the same way on every device, so they agree.
   const settingsNewer = (remote.settingsAt ?? 0) - (local.settingsAt ?? 0);
@@ -503,16 +520,23 @@ export function mergeProgress(base: PluginData, local: PluginData, remote: Plugi
     sessions: mergeItems<SavedSession>(
       local.sessions,
       remote.sessions,
-      gone,
-      sessionTombstone,
+      (item) => gone.has(sessionTombstone(item.id)),
       (l, r) => (r.updatedAt > l.updatedAt ? r : l),
     ),
     exams: mergeItems(
       local.exams,
       remote.exams,
-      gone,
-      examTombstone,
+      (item) => gone.has(examTombstone(item.id)),
       (l, r) => changedValue(exams.get(l.id), l, r)!,
+    ),
+    preparations: mergeItems(
+      local.preparations,
+      remote.preparations,
+      (item) => (deleted.get(item.id) ?? -Infinity) >= changedAt(item),
+      (l, r) => {
+        const newer = changedAt(r) - changedAt(l);
+        return newer > 0 || (newer === 0 && canonical(r) > canonical(l)) ? r : l;
+      },
     ),
   };
 }

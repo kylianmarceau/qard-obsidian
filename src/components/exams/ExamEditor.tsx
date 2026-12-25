@@ -1,10 +1,9 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronDown } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { examProgress, localDay, validDay, type ExamPlan } from '../../exams/exam-plan';
-import { selectCards, type Selection } from '../../review/session';
-import { topicKey } from '../../decks/deck-index';
+import { selectCards, toggleSelection, type Selection } from '../../review/session';
 import type { QardServices } from '../../views/services';
-import { DeckBadge } from '../DeckBadge';
+import { MaterialPicker } from './MaterialPicker';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const STEPS = ['Exam', 'Material', 'Routine'];
@@ -48,10 +47,7 @@ export function ExamEditor({
     ? examProgress(draft, index.cards, saved.states, saved.history)
     : undefined;
   function toggle(key: 'decks' | 'topics', value: string) {
-    setSelection((old) => ({
-      ...old,
-      [key]: old[key].includes(value) ? old[key].filter((v) => v !== value) : [...old[key], value],
-    }));
+    setSelection((old) => toggleSelection(old, key, value));
     setError('');
   }
   function validate(part: number): string {
@@ -185,48 +181,7 @@ export function ExamEditor({
                       Loading decks…
                     </p>
                   )}
-                  {index.decks.map((deck) => (
-                    <div key={deck.name} className="qard-exam-material">
-                      <label className="qard-exam-material-main">
-                        <input
-                          type="checkbox"
-                          aria-label={`Include ${deck.name}`}
-                          checked={selection.decks.includes(deck.name)}
-                          onChange={() => toggle('decks', deck.name)}
-                        />
-                        <DeckBadge name={deck.name} />
-                        <span>
-                          <strong>{deck.name}</strong>
-                          <small>
-                            {deck.cards.length} cards · {deck.topics.length}{' '}
-                            {deck.topics.length === 1 ? 'topic' : 'topics'}
-                          </small>
-                        </span>
-                      </label>
-                      <details className="qard-exam-topic-picker">
-                        <summary>
-                          Choose individual topics
-                          <ChevronDown size={14} />
-                        </summary>
-                        <div className="qard-exam-topics">
-                          {deck.topics.map((topic) => (
-                            <label key={topic.name}>
-                              <input
-                                type="checkbox"
-                                checked={
-                                  selection.decks.includes(deck.name) ||
-                                  selection.topics.includes(topicKey(deck.name, topic.name))
-                                }
-                                disabled={selection.decks.includes(deck.name)}
-                                onChange={() => toggle('topics', topicKey(deck.name, topic.name))}
-                              />
-                              <span>{topic.name}</span>
-                            </label>
-                          ))}
-                        </div>
-                      </details>
-                    </div>
-                  ))}
+                  <MaterialPicker decks={index.decks} selection={selection} toggle={toggle} />
                   {!index.loading && !index.decks.length && (
                     <p className="qard-muted">Create some cards before planning an exam.</p>
                   )}

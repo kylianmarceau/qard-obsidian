@@ -289,7 +289,7 @@ export class QardSettingsTab extends PluginSettingTab {
         name: key === 'newCardsPerDay' ? 'New cards per day' : 'Review batch size',
         desc:
           key === 'newCardsPerDay'
-            ? 'Daily limit for normal study. 0 means unlimited. Learning repeats, cram and exam sessions are unrestricted.'
+            ? 'Daily limit for normal study. 0 means unlimited. Learning repeats, cram, exam and preparation sessions are unrestricted.'
             : 'Cards per sitting. 0 uses the full selection. Continue starts the next batch; remaining cards stay due.',
         render: (row: Setting) => {
           row.addText((text) => {

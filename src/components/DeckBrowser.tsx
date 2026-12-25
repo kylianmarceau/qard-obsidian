@@ -28,6 +28,7 @@ export function DeckBrowser({
   resume,
   learn,
   plans,
+  preparation,
   remove,
   rename,
   repairFilter,
@@ -55,6 +56,7 @@ export function DeckBrowser({
   resume?: ReactNode;
   learn?: () => void;
   plans?: () => void;
+  preparation?: () => void;
   remove?: (deck: string) => Promise<void>;
   /** Rename a deck, or a parent of nested decks, with everything beneath it. */
   rename?: (deck: string, name: string) => Promise<void>;
@@ -148,7 +150,14 @@ export function DeckBrowser({
   return (
     <>
       {!hideNavigation && (
-        <LibraryTabs active="decks" decks={() => {}} tests={tests} learn={learn} plans={plans} />
+        <LibraryTabs
+          active="decks"
+          decks={() => {}}
+          tests={tests}
+          learn={learn}
+          plans={plans}
+          preparation={preparation}
+        />
       )}
       <div className="qard-study-desk">
         <section className="qard-desk-library" aria-label="Deck library">

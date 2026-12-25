@@ -2691,11 +2691,11 @@ body.qard-focus-active .status-bar {
 
 @container qard-workspace (max-width: 500px) {
   .qard-tabs {
-    gap: 20px;
+    gap: 14px;
   }
 
   .qard-app .qard-tabs button {
-    font-size: 18px;
+    font-size: 16px;
   }
 
   .qard-page-review {
@@ -6204,6 +6204,336 @@ div.qard-ask-q {
   color: var(--text-warning);
   font-size: 12px;
   line-height: 1.6;
+}
+
+/* Preparation: ordered groups, each with a level and its target.
+   Cards share a row on wide panes, so they adapt to their own width, not the pane's. */
+.qard-preparation {
+  container-type: inline-size;
+  container-name: qard-preparation;
+}
+
+.qard-app .qard-preparation h2 {
+  font-size: 17px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.qard-preparation header {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.qard-preparation header p {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.qard-preparation ol,
+.qard-preparation-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qard-preparation li {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--qard-border);
+  border-radius: 10px;
+}
+
+.qard-preparation li[aria-current='step'] {
+  border-color: var(--qard-blue);
+}
+
+.qard-preparation li > div:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.qard-group-level {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.qard-group-level > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.qard-group-level strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.qard-group-level > div:first-child > span {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--qard-muted);
+}
+
+.qard-group-level.is-reached > div:first-child > span {
+  color: var(--text-success);
+}
+
+.qard-group-bar {
+  position: relative;
+}
+
+.qard-group-bar progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--qard-soft);
+}
+
+.qard-group-bar progress::-webkit-progress-bar {
+  background: var(--qard-soft);
+}
+
+.qard-group-bar progress::-webkit-progress-value {
+  background: var(--qard-blue);
+}
+
+.qard-group-level.is-reached progress::-webkit-progress-value {
+  background: var(--text-success);
+}
+
+.qard-group-bar > span {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  margin-inline-start: -2px;
+  background: var(--qard-text);
+  border-radius: 1px;
+}
+
+.qard-projection {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.qard-projection > p {
+  font-size: 13px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.qard-projection-stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.qard-projection-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.qard-projection-stats strong {
+  font-size: 20px;
+  font-weight: 550;
+}
+
+.qard-projection-stats span {
+  text-wrap: balance;
+}
+
+.qard-projection-stats span,
+.qard-projection-top,
+.qard-projection-dates {
+  font-size: 11px;
+  color: var(--qard-muted);
+}
+
+.qard-projection-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qard-projection-plot {
+  position: relative;
+  height: 96px;
+}
+
+.qard-projection-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.qard-projection-axis {
+  fill: none;
+  stroke: var(--qard-border);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.qard-projection-line {
+  fill: none;
+  stroke: var(--qard-blue);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.qard-projection-line.is-projected {
+  stroke-dasharray: 4 4;
+}
+
+.qard-projection-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--qard-muted);
+  opacity: 0.5;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.qard-projection-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 9px;
+  border: 1px solid var(--qard-border);
+  border-radius: 7px;
+  background: var(--qard-bg);
+  box-shadow: 0 2px 8px #0002;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.qard-projection-tip strong {
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.qard-projection-tip span {
+  color: var(--qard-muted);
+}
+
+.qard-projection-point {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--qard-blue);
+  box-shadow: 0 0 0 2px var(--qard-bg);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.qard-projection-dates {
+  display: flex;
+  justify-content: space-between;
+}
+
+@container qard-preparation (min-width: 560px) {
+  .qard-preparation header {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 32px;
+  }
+
+  .qard-projection-stats {
+    grid-auto-columns: auto;
+    flex-shrink: 0;
+    gap: 28px;
+  }
+}
+
+@container qard-preparation (max-width: 360px) {
+  .qard-projection-stats strong {
+    font-size: 18px;
+  }
+
+  .qard-projection-plot {
+    height: 80px;
+  }
+
+  .qard-preparation .qard-group-level > div:first-child {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .qard-preparation li[aria-current='step'] > div:last-child {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.qard-preparation-round {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+  text-align: start;
+}
+
+.qard-preparation-editor fieldset {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+}
+
+.qard-preparation-editor fieldset > button {
+  align-self: flex-start;
+}
+
+.qard-preparation-groups li {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.qard-preparation-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.qard-app .qard-preparation-group input {
+  flex: 1 1 180px;
+  min-width: 0;
 }
 
 .qard-exam-steps {

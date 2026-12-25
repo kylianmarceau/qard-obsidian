@@ -16,6 +16,7 @@ export function ExamPlanner({
   back,
   tests,
   learn,
+  preparation,
 }: {
   services: QardServices;
   start: (cards: QardCard[], examId: string) => Promise<void>;
@@ -25,6 +26,7 @@ export function ExamPlanner({
   back: () => void;
   tests?: () => void;
   learn?: () => void;
+  preparation?: () => void;
 }) {
   const workspace = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(Date.now());
@@ -110,6 +112,7 @@ export function ExamPlanner({
         tests={tests}
         learn={learn}
         plans={() => setEditing(undefined)}
+        preparation={preparation}
         title="Plans"
       >
         <button className="qard-primary" onClick={() => setEditing('new')}>

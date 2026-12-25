@@ -1,4 +1,5 @@
 import { readExams, validExam, type ExamPlan } from '../exams/exam-plan';
+import { readPreparations, validPreparation, type Preparation } from '../preparation/preparation';
 import {
   readSessions,
   resolveSession,
@@ -6,11 +7,12 @@ import {
   hasRemainingSession,
   matchesSessionStep,
   deferSiblings,
+  type PreparationRef,
   type SavedSession,
   type SessionStep,
 } from './saved-session';
 import type { QardCard } from '../cards/card-types';
-import type { SessionStyle, StudyMode } from './session';
+import type { Selection, SessionStyle, StudyMode } from './session';
 import { newAllowance, paceCards, type PacingOptions } from './pacing';
 import { deckRetention } from '../decks/deck-options';
 import { renamedDeck, topicKey } from '../decks/deck-index';
@@ -70,7 +72,8 @@ export interface PluginData {
   statistics: StudyStatistics;
   sessions: SavedSession[];
   exams: ExamPlan[];
-  /** Undone ratings, finished sessions and deleted exams, so a synced copy does not bring them back. */
+  preparations: Preparation[];
+  /** Undone ratings, finished sessions and deleted plans, so a synced copy does not bring them back. */
   removed: string[];
   /** When settings last changed on any device. */
   settingsAt?: number;
@@ -78,6 +81,9 @@ export interface PluginData {
   totals: Record<string, DeviceTotals>;
   /** When study time or usage was last reset on any device; older counts are not merged back. */
   resets?: { study?: number; usage?: number };
+}
+export interface SessionStart extends PacingOptions {
+  preparation?: PreparationRef;
 }
 /** The saved plugin data file, which another device may replace through sync. */
 export interface ProgressFile {
@@ -99,6 +105,7 @@ export class ReviewStore {
     statistics: emptyStatistics(),
     sessions: [],
     exams: [],
+    preparations: [],
     removed: [],
     totals: {},
   };
@@ -237,6 +244,7 @@ export class ReviewStore {
         return hasRemainingSession(next) ? [next] : [];
       }),
       exams: readExams(value.exams),
+      preparations: readPreparations(value.preparations),
       removed: Array.isArray(value.removed)
         ? value.removed
             .filter((k): k is string => typeof k === 'string' && k.length <= 300)
@@ -394,6 +402,10 @@ export class ReviewStore {
           links: parsed.links,
           sessions: parsed.sessions,
           exams: parsed.exams,
+          // Just past any deletion made until now, so a synced tombstone does not remove them again.
+          preparations: progress.preparations
+            ? parsed.preparations.map((p) => ({ ...p, updatedAt: Date.now() + 1 }))
+            : data.preparations,
         };
       },
       () => {
@@ -874,7 +886,7 @@ export class ReviewStore {
     style: SessionStyle = 'normal',
     examId?: string,
     mode: StudyMode = 'all',
-    options: PacingOptions = {},
+    options: SessionStart = {},
   ): Promise<SavedSession> {
     if (
       !cards.length ||
@@ -897,6 +909,7 @@ export class ReviewStore {
       mode,
       ...(options.extraNew ? { extraNew: true as const } : {}),
       ...(examId ? { examId } : {}),
+      ...(options.preparation ? { preparation: options.preparation } : {}),
     };
     await this.change((data) => {
       if (cards.some((c) => data.states[c.id]?.paused)) {
@@ -1036,8 +1049,44 @@ export class ReviewStore {
       exams: [...data.exams.filter((p) => p.id !== plan.id), readExams([plan])[0]!],
     }));
   }
+  savePreparation(preparation: Preparation) {
+    if (!validPreparation(preparation)) {
+      return Promise.reject(
+        new Error('Choose a name, a target from 1 to 100, and study material for every group.'),
+      );
+    }
+    const saved = readPreparations([{ ...preparation, updatedAt: Date.now() }])[0]!;
+    return this.change((data) => ({
+      ...data,
+      preparations: data.preparations.some((p) => p.id === saved.id)
+        ? data.preparations.map((p) => (p.id === saved.id ? saved : p))
+        : [...data.preparations, saved],
+    }));
+  }
+  deletePreparation(id: string) {
+    return this.change((data) => ({
+      ...data,
+      preparations: data.preparations.filter((p) => p.id !== id),
+    }));
+  }
+  /** Applies a change of deck or topic names to every saved plan, keeping untouched plans as they are. */
+  private mapSelections(data: PluginData, map: (selection: Selection) => Selection) {
+    const apply = <T extends { selection: Selection }>(item: T): T => {
+      const selection = map(item.selection);
+      return sameValue(selection, item.selection) ? item : { ...item, selection };
+    };
+    return {
+      exams: data.exams.map(apply),
+      preparations: data.preparations.map((p) => {
+        const groups = p.groups.map(apply);
+        return groups.every((group, i) => group === p.groups[i])
+          ? p
+          : { ...p, groups, updatedAt: Date.now() };
+      }),
+    };
+  }
   /**
-   * Deck options and exam plans refer to decks and topics by name; a rename carries them across.
+   * Deck options and saved plans refer to decks and topics by name; a rename carries them across.
    * Options already set on the new name are kept.
    */
   renameGroup(rename: { deck: string; topic?: string; to: string }) {
@@ -1069,16 +1118,13 @@ export class ReviewStore {
           }
         }
       }
-      const exams = data.exams.map((plan) => {
-        const decks = [...new Set(plan.selection.decks.map(deckOf))],
-          topics = [...new Set(plan.selection.topics.map(topicOf))];
-        return sameValue(decks, plan.selection.decks) && sameValue(topics, plan.selection.topics)
-          ? plan
-          : { ...plan, selection: { ...plan.selection, decks, topics } };
-      });
       return {
         ...data,
-        exams,
+        ...this.mapSelections(data, (selection) => ({
+          ...selection,
+          decks: [...new Set(selection.decks.map(deckOf))],
+          topics: [...new Set(selection.topics.map(topicOf))],
+        })),
         settings:
           deckOptions === data.settings.deckOptions
             ? data.settings
@@ -1087,7 +1133,7 @@ export class ReviewStore {
     });
   }
   /**
-   * Exam plans keep covering topics that move into another deck: a plan with the whole old deck, or
+   * Saved plans keep covering topics that move into another deck: a plan with the whole old deck, or
    * with one of the moved topics, now lists each moved topic under its new deck.
    */
   moveTopics(move: { deck: string; topics: string[]; to: string }) {
@@ -1099,28 +1145,24 @@ export class ReviewStore {
         return false;
       }
     };
-    return this.change((data) => {
-      const exams = data.exams.map((plan) => {
-        const whole = plan.selection.decks.includes(move.deck);
-        if (!whole && !plan.selection.topics.some(moved)) {
-          return plan;
+    return this.change((data) => ({
+      ...data,
+      ...this.mapSelections(data, (selection) => {
+        const whole = selection.decks.includes(move.deck);
+        if (!whole && !selection.topics.some(moved)) {
+          return selection;
         }
         const topics = [
           ...new Set([
-            ...plan.selection.topics.filter((key) => !moved(key)),
+            ...selection.topics.filter((key) => !moved(key)),
             ...move.topics
-              .filter(
-                (topic) => whole || plan.selection.topics.includes(topicKey(move.deck, topic)),
-              )
+              .filter((topic) => whole || selection.topics.includes(topicKey(move.deck, topic)))
               .map((topic) => topicKey(move.to, topic)),
           ]),
         ];
-        return sameValue(topics, plan.selection.topics)
-          ? plan
-          : { ...plan, selection: { ...plan.selection, topics } };
-      });
-      return { ...data, exams };
-    });
+        return { ...selection, topics };
+      }),
+    }));
   }
   deleteExam(id: string) {
     return this.change((data) => ({ ...data, exams: data.exams.filter((p) => p.id !== id) }));

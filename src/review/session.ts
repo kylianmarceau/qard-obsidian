@@ -9,6 +9,16 @@ export interface Selection {
   topics: string[];
   cards: string[];
 }
+export const toggleSelection = (
+  selection: Selection,
+  key: 'decks' | 'topics',
+  value: string,
+): Selection => ({
+  ...selection,
+  [key]: selection[key].includes(value)
+    ? selection[key].filter((item) => item !== value)
+    : [...selection[key], value],
+});
 export interface SessionOptions {
   selection: Selection;
   mode: StudyMode;

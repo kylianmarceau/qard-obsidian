@@ -19,11 +19,13 @@ export function LearnBrowser({
   nav,
   testNav,
   plans,
+  preparation,
 }: {
   services: QardServices;
   nav: LearnNav;
   testNav: TestNav;
   plans?: () => void;
+  preparation?: () => void;
 }) {
   const { revision } = useLearn(services);
   const [courses, setCourses] = useState<Mastery[]>(),
@@ -64,6 +66,7 @@ export function LearnBrowser({
         tests={testNav.tests}
         learn={nav.learn}
         plans={plans}
+        preparation={preparation}
         title="Your learning"
         description="Build understanding one topic at a time, with lessons and checks."
       >

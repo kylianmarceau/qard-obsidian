@@ -1,4 +1,5 @@
 import { it, expect, vi } from 'vitest';
+import { progressSnapshot } from '../src/review/progress-backups';
 import { ReviewStore, type PluginData } from '../src/review/review-store';
 
 /** One device's copy of data.json; `sync` replaces it with another copy, as Obsidian Sync or iCloud would. */
@@ -290,4 +291,55 @@ it('keeps study time and usage reset on every device', async () => {
   await p.laptop.store.resetStudy();
   await settle(p);
   expect(p.phone.data().study).toEqual({});
+});
+
+const preparation = (id: string, target = 80) => ({
+  id,
+  name: id,
+  target,
+  groups: [{ id: 'g', name: 'Group', selection: { decks: ['Biology'], topics: [], cards: [] } }],
+  createdAt: day(8),
+});
+const ids = (data: PluginData) => data.preparations.map((item) => item.id).sort();
+it('merges preparations made on both devices and does not resurrect a deleted one', async () => {
+  const p = await pair();
+  await p.laptop.store.savePreparation(preparation('laptop'));
+  await p.phone.store.savePreparation(preparation('phone'));
+  p.laptopDisk.copyFrom(p.phoneDisk);
+  await p.laptop.store.syncExternal();
+  expect(ids(p.laptop.data())).toEqual(['laptop', 'phone']);
+  await p.laptop.store.deletePreparation('phone');
+  p.laptopDisk.copyFrom(p.phoneDisk);
+  await p.laptop.store.syncExternal();
+  expect(ids(p.laptop.data())).toEqual(['laptop']);
+});
+
+it('keeps a preparation edit when a stale copy saved later replaces the file', async () => {
+  const p = await pair();
+  await p.laptop.store.savePreparation(preparation('shared'));
+  p.phoneDisk.copyFrom(p.laptopDisk);
+  await p.phone.store.syncExternal();
+  await new Promise((resolve) => setTimeout(resolve, 2));
+  await p.laptop.store.savePreparation(preparation('shared', 95));
+  await p.phone.store.review('phone-card', 3, day(10));
+  p.laptopDisk.copyFrom(p.phoneDisk);
+  await p.laptop.store.syncExternal();
+  expect(p.laptop.data().preparations[0]!.target).toBe(95);
+  p.phoneDisk.copyFrom(p.laptopDisk);
+  await p.phone.store.syncExternal();
+  expect(p.phone.data().preparations[0]!.target).toBe(95);
+});
+it('keeps a preparation restored from a backup after its deletion synced', async () => {
+  const p = await pair();
+  await p.laptop.store.savePreparation(preparation('shared'));
+  const backup = progressSnapshot(p.laptop.data());
+  await p.laptop.store.deletePreparation('shared');
+  p.phoneDisk.copyFrom(p.laptopDisk);
+  await p.phone.store.syncExternal();
+  expect(ids(p.phone.data())).toEqual([]);
+  await p.laptop.store.restoreProgress(backup);
+  await p.phone.store.review('phone-card', 3, day(10));
+  p.laptopDisk.copyFrom(p.phoneDisk);
+  await p.laptop.store.syncExternal();
+  expect(ids(p.laptop.data())).toEqual(['shared']);
 });

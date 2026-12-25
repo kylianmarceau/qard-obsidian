@@ -297,6 +297,7 @@ Any command can be bound to a hotkey in **Settings → Hotkeys**. Qard sets none
 - Qard: Open study workspace
 - Qard: Open decks
 - Qard: Open exam plans
+- Qard: Open preparation
 - Qard: Open today
 - Qard: Review source updates
 - Qard: Show study statistics
@@ -327,7 +328,7 @@ The “this…” commands work in a Markdown note containing indexed cards. Top
 
 ## Study-progress backups
 
-**Settings → Qard → Study-progress backups → Manage backups** lists automatic dated copies, with **Back up now** for a manual copy. Qard saves one on startup and at most one every 30 minutes while plugin data is saved, retaining the newest 30. Copies live in the vault configuration folder under `plugins/qard/study-backups` (normally `.obsidian/plugins/qard/study-backups`). They contain review history, schedules, statistics, study time, saved sessions, exam plans and card/mastery links. They exclude preferences, AI connections, usage and card text.
+**Settings → Qard → Study-progress backups → Manage backups** lists automatic dated copies, with **Back up now** for a manual copy. Qard saves one on startup and at most one every 30 minutes while plugin data is saved, retaining the newest 30. Copies live in the vault configuration folder under `plugins/qard/study-backups` (normally `.obsidian/plugins/qard/study-backups`). They contain review history, schedules, statistics, study time, saved sessions, exam plans, preparations and card/mastery links. They exclude preferences, AI connections, usage and card text.
 
 **Preview restore** shows the current and saved review/session/exam counts before confirmation. Restoration replaces later study progress, keeps current preferences and connections, and saves a fresh copy first. Changed progress during preparation, damaged files and failed saves stop the restore. Notes, attachments, source-tracking files, AI drafts, lessons and tests are separate vault files; back up the whole vault to protect those. These local copies do not protect against losing the vault or device.
 
@@ -623,3 +624,15 @@ Coverage is the number of matching cards rated since the plan was created, inclu
 **Study today's cards** creates an automatically saved normal session. If you leave it midway, the plan offers **Resume exam session** at the saved position, including on a rest day or after the exam date. Multiple exams and ordinary sessions can coexist. Plans and saved queues are stored in Qard's plugin data alongside review history; back up that file as well as your notes.
 
 Switch to **Calendar** within Plans to see exams and planned revision in a Monday-first month view. It opens on the next upcoming exam month. Use the arrows to change months, **Today** to return to the current date, or **Exam month** to return to the next exam. Select a day for its agenda; arrow keys move between dates. Exam labels and revision dots share a colour for each plan. Revision dots follow the saved weekdays from plan creation through the exam date, rather than predicting future FSRS queues. Today’s agenda shows completed reviews and available cards; future days show the daily target. **View plan** returns to that exam’s details.
+
+## Preparation
+
+Use a preparation to work through material group by group, repeating each group until you know it well enough. Open the **Preparation** tab, then choose **New preparation**. Set a target level and, if you have a deadline, a target date, then add groups in the order you want to study them. A group can hold whole decks or individual topics, and new cards in them join automatically.
+
+Each card adds to its group according to your latest rating: Again 0%, Hard 50%, Good 80%, Easy 100%. A card you have not rated since creating the preparation adds nothing, nor does one whose source answer changed. The group's level is the average of its cards, so better ratings raise it faster and a forgotten card lowers it. Paused cards are left out. With the default target of 80%, a group is finished when its cards average Good.
+
+**Practise** starts a round with the group's cards that are still below the target: those already rated first, then new ones. Rounds use the review batch size and ignore the daily new-card limit. Under FSRS, cards rated Again return within the round. When a round ends, Qard shows the group's level and offers another round, or the next group once the target is reached. There is no daily quota, and you can practise any group at any time, including a finished one. The mark on each bar shows the target. The tab lists only the first group still below its target. Choose **Show all groups** to see the rest.
+
+The top of each preparation shows how far all its groups have come towards the target. It reaches 100% when every group is at the target, so extra points in one group never make up for another. The solid line is your progress so far. The dashed line continues your recent pace, the average daily gain over the last seven days, or since you started if that is shorter. A day without ratings counts, except today until you rate something. Hover over the chart to read the value for a single day, including projected ones. With a target date, Qard shows the progress projected for that day, when you would finish, and the daily gain needed if you are behind. The projection is an estimate, and it changes no schedules or queues.
+
+Rounds are normal study: ratings are saved to review history and update each card's schedule. Related cards deferred until tomorrow wait until then. A round you leave midway offers **Resume**. Editing a preparation keeps its progress, and deleting one keeps cards, reviews and saved sessions.
